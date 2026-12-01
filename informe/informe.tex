@@ -1,0 +1,717 @@
+
+
+% Autor Correspondiente: Nombre Apellido
+% Correo electrónico:
+% Teléfono:
+% Institución:
+
+\documentclass[twoside,10pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\decimalpoint % evita el espacio después de la coma decimal en modo matemático
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,latexsym}
+\usepackage{fancyhdr}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{array}
+\graphicspath{{../figuras/}}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+% Configuración de márgenes
+\geometry{a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\small\emph{\textbf{LABORATORIO DE HERRAMIENTAS
+PARA LA FÍSICA 2} }}
+\fancyhead[RO]{\small\emph{\textbf{} LABORATORIO DE HERRAMIENTAS
+PARA LA FÍSICA 2}}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+\thispagestyle{empty}
+\setcounter{page}{1}
+
+\begin{center}
+{\large \textbf{LABORATORIO DE HERRAMIENTAS PARA LA FÍSICA 2}}
+\end{center}
+
+\vspace{0.8cm}
+
+% Títulos y Autores
+\begin{center}
+    {\LARGE \textbf{Atenuación de rayos X en agua, madera, hueso, concreto y hierro: modelo de Beer-Lambert y simulación Monte Carlo en Python}} \\[0.3cm]
+    {\large \textbf{X-ray attenuation in water, wood, bone, concrete, and iron: Beer-Lambert model and Monte Carlo simulation in Python}} \\[0.5cm]
+    
+    {\small
+    \textbf{Ricardo Cuatin}$^{\text{a}}$, 
+    \textbf{Kevin Bonilla}$^{\text{b}}$, 
+    \textbf{Fernando Navisoy}$^{\text{c}}$\\[0.3cm]
+    
+    $^{\text{a}}$ferneyjojoa@gmail.com\\
+        $^{\text{b}}$[correo electrónico por confirmar]\\
+    $^{\text{c}}$navisoyalbertofernando@gmail.com\\[0.2cm]
+    }
+\end{center}
+
+\vspace{0.4cm}
+
+% Resumen / Abstract
+\noindent\hrulefill
+\begin{quote}
+\small
+\textbf{Resumen}\\
+Este trabajo estudia la atenuación de rayos X en agua, madera, hueso, concreto y hierro mediante simulación en Python. Se calculó la intensidad transmitida con la ley de Beer-Lambert para cuatro energías ($30$, $60$, $100$ y $150\text{ keV}$) y se contrastó a $60\text{ keV}$ con un modelo Monte Carlo de $100\,000$ fotones que estimó la energía de los electrones y su alcance, y se estudió la convergencia del error con el número de fotones. La transmitancia simulada coincidió con la teórica dentro de la incertidumbre estadística (diferencias $< 1,5\sigma$), verificando el muestreo sin validar la física de forma independiente. El hierro atenúa más en todo el rango; el hueso supera al concreto solo a $30\text{ keV}$; la madera es la que menos atenúa, por su baja densidad y su menor $\mu/\rho$. Los resultados de electrones son cualitativos.
+\vspace{0.2cm}
+
+\textbf{Palabras clave:} 
+Atenuación de rayos X, Ley de Beer-Lambert, Simulación Monte Carlo, Coeficiente de atenuación, Python.
+\vspace{0.5cm}
+
+\textbf{Abstract}\\
+This work studies X-ray attenuation in water, wood, bone, concrete, and iron using a Python simulation. Transmitted intensity was calculated with the Beer-Lambert law for four energies ($30$, $60$, $100$, and $150\text{ keV}$) and contrasted at $60\text{ keV}$ with a Monte Carlo model of $100{,}000$ photons that estimated electron energy and range, and the convergence of the error with the number of photons was studied. Simulated transmittance agreed with theory within statistical uncertainty (differences $< 1.5\sigma$), verifying the sampling without independent physical validation. Iron attenuates the most across the range; bone exceeds concrete only at $30\text{ keV}$; wood attenuates least due to its low density and lower $\mu/\rho$. Electron results are qualitative.
+\vspace{0.2cm}
+
+\textbf{Keywords:}  X-ray attenuation, Beer-Lambert law, Monte Carlo simulation, Attenuation coefficient, Python.
+\end{quote}
+
+\noindent\hrulefill
+
+\vspace{0.5cm}
+
+\section{Introducción}
+Los rayos X son radiación electromagnética ampliamente utilizada en física médica y en el estudio de la interacción de la radiación con la materia. Al atravesar un material, su intensidad disminuye por absorción y dispersión de los fotones, un fenómeno conocido como atenuación. Esta depende de la energía del haz, del espesor, de la densidad y de la composición del material \cite{ref1}.
+
+En el rango de $30$ a $150\text{ keV}$, los procesos dominantes son el efecto fotoeléctrico (frecuente a bajas energías y en materiales de número atómico alto, como el hierro) y la dispersión Compton (dominante a energías mayores y en materiales ligeros, como el agua) \cite{ref2}. Comparar varios materiales bajo estas condiciones permite entender por qué algunos transmiten más radiación que otros, lo cual es fundamental para el diseño de blindajes y dosimetría.
+
+Para modelar este comportamiento, la ley de Beer-Lambert describe la atenuación exponencial del haz primario, mientras que los métodos Monte Carlo permiten simular el transporte de fotones y estimar la energía transferida a los electrones secundarios. Este trabajo implementa ambos enfoques en Python para comparar cinco materiales y analizar de forma simplificada la deposición de energía.
+
+\section{Objetivos}
+\subsection{Objetivo General}
+Desarrollar una simulación en Python que permita estudiar y comparar la atenuación de los rayos X en agua, madera, hueso, concreto y hierro mediante la ley de Beer-Lambert y un modelo Monte Carlo simplificado, y analizar el comportamiento de los electrones generados y su alcance en cada material.
+
+\subsection{Objetivos Específicos}
+\begin{itemize}
+    \item Definir la geometría de la simulación (fuente, haz incidente, bloque de material y detector).
+    \item Implementar la ley de Beer-Lambert para calcular la intensidad transmitida, la transmitancia y la capa hemirreductora en función del espesor.
+    \item Comparar los cinco materiales mediante gráficas bajo condiciones de energía y densidad definidas.
+    \item Estimar, con un modelo Monte Carlo de $100\,000$ fotones, la energía transferida a los electrones y su alcance aproximado.
+    \item Analizar los resultados mediante histogramas de profundidad de interacción y de energía transferida.
+    \item Estudiar la convergencia del error del Monte Carlo al aumentar el número de fotones simulados.
+\end{itemize}
+
+\section{Preparación previa}
+
+\begin{enumerate}
+    \item \textbf{¿Por qué la intensidad de un haz de rayos X disminuye al atravesar un material?}\\
+    Porque los fotones interactúan con los átomos del medio mediante absorción (efecto fotoeléctrico) y dispersión (Compton y Rayleigh). En estos procesos, los fotones son absorbidos o desviados de la trayectoria original, por lo que el número de fotones que continúan en línea recta hacia el detector disminuye exponencialmente.
+
+    \item \textbf{¿Qué procesos de interacción fotón-materia son relevantes en el rango de $30$ a $150\text{ keV}$?}\\
+    El efecto fotoeléctrico, que domina a bajas energías y en materiales de alto número atómico (como el hierro); la dispersión Compton, que predomina a energías mayores y en materiales ligeros; y la dispersión coherente (Rayleigh), cuyo aporte es pequeño. La producción de pares no ocurre, ya que requiere energías superiores a $1,022\text{ MeV}$.
+
+    \item \textbf{¿Cómo se relaciona el coeficiente másico con el coeficiente lineal de atenuación?}\\
+    El coeficiente lineal ($\mu$) depende de la densidad del material y se obtiene multiplicando el coeficiente másico ($\mu/\rho$) por la densidad ($\rho$): $\mu = \rho(\mu/\rho)$. Esto explica por qué dos materiales con $\mu/\rho$ similares pueden atenuar de forma distinta si sus densidades difieren.
+
+    \item \textbf{¿Qué representa la capa hemirreductora (HVL) y cómo se calcula?}\\
+    Es el espesor de material necesario para reducir la intensidad del haz a la mitad de su valor inicial. Se obtiene a partir de la ley de Beer-Lambert despejando el espesor cuando $I = I_0/2$, lo que da $\text{HVL} = \ln(2)/\mu$.
+
+    \item \textbf{¿Cómo se estima la energía transferida a un electrón en el efecto fotoeléctrico y en la dispersión Compton?}\\
+    En el efecto fotoeléctrico, el electrón recibe casi toda la energía del fotón menos la energía de ligadura ($T = E - E_b$). En la dispersión Compton, el electrón recibe la diferencia entre la energía del fotón incidente y la del fotón dispersado, $T = E - E'$, donde $E'$ se calcula con el ángulo de dispersión mediante la cinemática relativista.
+
+    \item \textbf{¿Qué aproximación se usa para estimar el alcance de los electrones en la materia?}\\
+    Se emplea la fórmula empírica de Katz y Penfold, que relaciona el alcance másico ($R$) con la energía cinética del electrón ($T$) y luego se divide por la densidad del material para obtener el alcance lineal.
+
+    \item \textbf{¿Por qué el modelo Monte Carlo es ``simplificado'' y qué limitaciones tiene?}\\
+    Porque no sigue el fotón dispersado (no hay dispersión múltiple ni radiación secundaria), asume que la energía se deposita localmente, no incluye la fluorescencia de rayos X característicos y estima la probabilidad de interacción fotoeléctrica con una fórmula heurística en lugar de usar secciones eficaces parciales de bases de datos como XCOM.
+\end{enumerate}
+
+\section{Fundamento Físico}
+
+El estudio de la atenuación de los rayos X se fundamenta en la interacción de los fotones con la materia y en la cinemática de los electrones secundarios generados. El modelo asume un haz monoenergético que incide perpendicularmente sobre un material homogéneo de espesor $x$.
+
+\subsection{Interacción de los fotones con la materia}
+En el intervalo de $30$ a $150\text{ keV}$, la atenuación se debe principalmente a tres procesos:
+\begin{itemize}
+    \item \textbf{Efecto fotoeléctrico:} el fotón cede toda su energía a un electrón ligado. Domina a bajas energías y en materiales de número atómico alto (como el hierro).
+    \item \textbf{Dispersión Compton:} el fotón cede parte de su energía a un electrón y cambia de dirección. Domina a energías mayores y en materiales de bajo número atómico (como el agua).
+    \item \textbf{Dispersión coherente (Rayleigh):} el fotón cambia de dirección sin ceder energía; su aporte es pequeño en este rango.
+\end{itemize}
+La producción de pares requiere energías superiores a $1{,}022\text{ MeV}$, por lo que no interviene en este estudio.
+
+\subsection{Ley de Beer-Lambert}
+Para un haz monoenergético en un material homogéneo, la disminución de intensidad en un espesor $\mathrm{d}x$ es proporcional a la intensidad presente:
+\begin{equation}
+\mathrm{d}I = -\mu I\,\mathrm{d}x
+\end{equation}
+Al integrar desde $x = 0$ (intensidad $I_0$) hasta $x$, se obtiene:
+\begin{equation}
+I(x) = I_0 e^{-\mu x}
+\end{equation}
+donde $\mu$ es el coeficiente lineal de atenuación ($\text{cm}^{-1}$). A partir de esta ley se definen la transmitancia $T(x) = I/I_0 = e^{-\mu x}$, la atenuación relativa $A(\%) = 100\left(1 - e^{-\mu x}\right)$ y la capa hemirreductora (espesor que reduce la intensidad a la mitad) $x_{1/2} = \ln 2 / \mu$.
+
+\subsection{Coeficiente másico y lineal}
+Las tablas de referencia del NIST \cite{ref2,ref3} entregan el coeficiente másico $\mu/\rho$ ($\text{cm}^2/\text{g}$). El coeficiente lineal se obtiene multiplicando por la densidad del material:
+\begin{equation}
+\mu = \rho \left(\frac{\mu}{\rho}\right)
+\end{equation}
+Esto indica que la densidad por sí sola no basta para decidir qué material atenúa más: también importan la composición y la energía.
+
+\subsection{Energía transferida a los electrones y alcance}
+En el efecto fotoeléctrico, el electrón recibe la energía del fotón menos la energía de ligadura:
+\begin{equation}
+T = E - E_b
+\end{equation}
+En la dispersión Compton, un fotón de energía $E$ dispersado un ángulo $\theta$ conserva la energía:
+\begin{equation}
+E' = \frac{E}{1 + \dfrac{E}{m_e c^2}(1 - \cos\theta)}, \quad m_e c^2 = 511\text{ keV}
+\end{equation}
+y el electrón recibe $T = E - E'$. A $100\text{ keV}$, la energía máxima transferida es de unos $28\text{ keV}$.
+
+El alcance medio de un electrón de energía cinética $T$ se estima con la fórmula empírica de Katz y Penfold~\cite{ref4}:
+\begin{equation}
+R = 0{,}412\, T^{1{,}265 - 0{,}0954 \ln T}, \quad T \text{ en MeV}
+\end{equation}
+que entrega $R$ en $\text{g/cm}^2$; el alcance lineal es $R/\rho$ en $\text{cm}$. Esta fórmula es válida aproximadamente entre $10\text{ keV}$ y $2{,}5\text{ MeV}$, por lo que para electrones de menor energía constituye una extrapolación.
+
+\subsection{Alcances y limitaciones del modelo}
+El modelo exponencial describe solo el haz primario, supone un haz monoenergético y un material homogéneo, y no incluye la radiación dispersada que pueda llegar al detector. Para el comportamiento de los electrones se usa un modelo Monte Carlo simplificado cuyas aproximaciones se declaran en la metodología. Una descripción completa de la pérdida de energía de los electrones (ecuación de Bethe-Bloch) queda fuera del alcance de este trabajo.
+%------------------------
+%-----------------------
+
+\section{Modelo Matemático: origen de cada elemento}
+Para distinguir con claridad qué se tomó de la literatura, qué se supuso y qué produjo el grupo, el Cuadro~\ref{tab:origen} clasifica cada elemento del trabajo.
+
+\begin{table}[h]
+\centering
+\caption{Clasificación de ecuaciones, hipótesis y resultados.}
+\label{tab:origen}
+\small
+\begin{tabular}{p{0.2\textwidth}p{0.72\textwidth}}
+\hline
+\textbf{Tipo} & \textbf{Elementos} \\
+\hline
+Ecuaciones de la literatura &
+Ley de Beer-Lambert $I=I_0e^{-\mu x}$; $\mu=\rho(\mu/\rho)$; $\mathrm{HVL}=\ln 2/\mu$; energía del fotón Compton dispersado; fórmula de Katz-Penfold \cite{ref4}; coeficientes $\mu/\rho$ tabulados \cite{ref1,ref2}; incertidumbre de conteo $\sigma_N=\sqrt{N}$ y binomial. \\
+\hline
+Hipótesis del modelo &
+Haz monoenergético y material homogéneo; solo se simula la primera interacción (sin dispersión múltiple ni fluorescencia); $p_{PE}=1/(1+(E/E_x)^3)$ con $E_x$ heurística; ángulo Compton isótropo (no Klein-Nishina); energía depositada localmente; interpolación log-log (PCHIP) de $\mu(E)$; $\mu/\rho$ de la madera aproximado con celulosa. \\
+\hline
+Resultados propios &
+Tabla de $\mu$ y HVL; curvas de transmitancia; validación Monte Carlo a 60 keV; energía y alcance de electrones; histogramas a 100 keV; estudio de convergencia (Figs.~\ref{fig:transmitancia}--\ref{fig:convergencia}). \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Método Numérico e Implementación Computacional}
+\subsection{Estructura del código}
+El código está organizado en funciones y separado de los datos (carpeta \texttt{src/} y \texttt{datos/}): \texttt{modelo.py} (Beer-Lambert, HVL, interpolación, alcance de electrones, lectura de datos), \texttt{simulacion.py} (Monte Carlo, validación y convergencia), \texttt{graficas.py} (figuras en PNG y PDF) y \texttt{main.py} (flujo completo). Los parámetros se leen de \texttt{datos/parametros.txt} y los resultados se guardan en \texttt{resultados/}. El método numérico principal es el muestreo por transformada inversa $x=-\ln(u)/\mu$ con generador de semilla fija. Instrucciones de ejecución en el \texttt{README.md}.
+
+\subsection{Materiales y Equipos}
+Para la realización de la práctica se utilizó el entorno de programación Python con las siguientes librerías y componentes computacionales:
+\begin{itemize}
+    \item \textbf{Google Colab:} Plataforma en la nube utilizada para ejecutar el cuaderno interactivo y procesar los cálculos.
+    \item \textbf{NumPy \cite{ref5}:} Librería fundamental para el cálculo numérico, manejo de arreglos y generación de números aleatorios (con semilla fija $42$ para reproducibilidad).
+    \item \textbf{Pandas:} Utilizada para la organización, estructuración y exportación de los datos en tablas (archivos CSV).
+    \item \textbf{Matplotlib \cite{ref6}:} Librería empleada para la generación de las gráficas de transmitancia, coeficientes de atenuación e histogramas.
+    \item \textbf{Datos del NIST (XCOM) \cite{ref1}:} Tablas de coeficientes másicos de atenuación ($\mu/\rho$) para agua, hueso, concreto y hierro a cuatro energías discretas ($30$, $60$, $100$ y $150\text{ keV}$).
+\end{itemize}
+\subsection{Geometría de la simulación}
+El montaje consiste en una geometría cartesiana unidimensional simulada (Figura~\ref{fig:esquema_geometria}). El haz de rayos X se propaga a lo largo del eje $x$ e incide perpendicularmente sobre un bloque rectangular de material homogéneo de espesor $L$. La fuente se ubica antes del bloque y genera un haz monoenergético con intensidad inicial $I_0 = 1$; el detector se ubica después del bloque y se modela como el valor calculado de la intensidad transmitida $I(x)$ o como la fracción de fotones que atraviesan el bloque en el modelo Monte Carlo, no como un dispositivo electrónico.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[>=Stealth, thick, font=\small]
+
+        % --- Fuente ---
+        \node[draw, minimum width=1.8cm, minimum height=1cm] (S) at (0,0) {Fuente};
+
+        % --- Bloque de material ---
+        \draw[fill=gray!25] (4,-1) rectangle (6,1);
+        \node at (5,0) {Material};
+
+        % --- Detector ---
+        \node[draw, minimum width=1.8cm, minimum height=1cm] (D) at (9.5,0) {Detector};
+
+        % --- Haz incidente ---
+        \draw[->] (S.east) -- node[above] {$I_0$} (4,0);
+
+        % --- Haz transmitido ---
+        \draw[->] (6,0) -- node[above] {$I(L)$} (D.west);
+
+        % --- Espesor L ---
+        \draw[<->] (4,-1.4) -- node[below] {$L$} (6,-1.4);
+
+        % --- Eje x ---
+        \draw[->] (0,1.6) -- (2,1.6) node[right] {$x$};
+
+    \end{tikzpicture}
+    \caption{Esquema de la geometría de la simulación: fuente, haz incidente,
+    bloque de material de espesor $L$ y detector.}
+    \label{fig:esquema_geometria}
+\end{figure}
+Los fotones que no interactúan atraviesan el bloque, mientras que los que interactúan depositan su energía o son dispersados, reduciendo la intensidad del haz primario.
+
+\subsection{Procedimiento Experimental}
+El procedimiento se llevó a cabo en cuatro etapas fundamentales:
+\begin{itemize}
+    \item \textbf{Definición de materiales y datos:} Se seleccionaron cinco materiales (agua, madera, hueso, concreto y hierro). Para agua, hueso, concreto y hierro se emplearon coeficientes másicos de atenuación de referencia asociados a las composiciones tabuladas en XCOM. Para la madera, que no se trató como un material tabulado directamente en XCOM, se utilizaron valores aproximados basados en celulosa. Las densidades se consideran valores de referencia.
+    \item \textbf{Cálculo de la atenuación (Beer-Lambert):} Para cada material y energía, se calculó la intensidad transmitida $I(x) = I_0 e^{-\mu x}$ en función del espesor, junto con la transmitancia, la atenuación relativa y la capa hemirreductora (HVL). Se definieron espesores máximos de $30\text{ cm}$ (agua), $50\text{ cm}$ (madera), $10\text{ cm}$ (hueso), $20\text{ cm}$ (concreto) y $3\text{ cm}$ (hierro).
+    \item \textbf{Simulación Monte Carlo (fotones y electrones):} Se simularon $N = 100\,000$ fotones monoenergéticos con semilla fija ($42$). Para cada fotón se muestreó la profundidad de interacción mediante $x = -\ln(u)/\mu$ y se determinó el tipo de interacción (fotoeléctrica o Compton) según la probabilidad $p_{\text{PE}} = 1/\left(1 + (E/E_x)^3\right)$. Se calculó la energía transferida al electrón y su alcance mediante la fórmula de Katz y Penfold.
+    \item \textbf{Verificación y análisis:} Se comparó la transmitancia simulada con la teórica $e^{-\mu L}$ usando una incertidumbre estadística $\sigma = \sqrt{T(1-T)/N}$. Se generaron histogramas de profundidad de interacción y de energía transferida, y se exportaron los resultados a archivos CSV y las figuras a PNG. Además, se estudió la convergencia del error con el número de fotones $N$ (de $10^2$ a $10^6$, con 20 repeticiones por valor de $N$ y semilla $123$) para el agua con $L=10\text{ cm}$ a $60\text{ keV}$.
+\end{itemize}
+
+
+%----------------------------
+\section{Registro de datos experimentales}
+
+\subsection{Condiciones iniciales}
+Las condiciones y constantes utilizadas en la simulación se resumen en el Cuadro~\ref{tab:condiciones_iniciales}.
+
+\begin{table}[h]
+\centering
+\caption{Condiciones iniciales y constantes utilizadas.}
+\label{tab:condiciones_iniciales}
+\begin{tabular}{lcc}
+\hline
+\textbf{Magnitud} & \textbf{Símbolo} & \textbf{Valor} \\
+\hline
+Energías de simulación & $E$ & $30$, $60$, $100$ y $150\text{ keV}$ \\
+Intensidad inicial & $I_0$ & $1$ (adimensional) \\
+Número de fotones (Monte Carlo) & $N$ & $100\,000$ \\
+Semilla aleatoria & --- & $42$ \\
+Espesor máximo (agua) & $L_{\text{agua}}$ & $30\text{ cm}$ \\
+Espesor máximo (madera) & $L_{\text{madera}}$ & $50\text{ cm}$ \\
+Espesor máximo (hueso) & $L_{\text{hueso}}$ & $10\text{ cm}$ \\
+Espesor máximo (concreto) & $L_{\text{concreto}}$ & $20\text{ cm}$ \\
+Espesor máximo (hierro) & $L_{\text{hierro}}$ & $3\text{ cm}$ \\
+Constante de energía en reposo del electrón & $m_e c^2$ & $511\text{ keV}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Tabla de parámetros por material}
+Los parámetros físicos y de simulación adoptados para cada material se presentan en el Cuadro~\ref{tab:parametros_material}. Estos valores deben coincidir con los utilizados en los scripts que generan las tablas y figuras.
+
+\begin{table}[h]
+\centering
+\caption{Parámetros de entrada por material.}
+\label{tab:parametros_material}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\hline
+\textbf{Material} & \textbf{Densidad ($\text{g/cm}^3$)} & \textbf{$\mu/\rho$ a $30\text{ keV}$ ($\text{cm}^2/\text{g}$)} & \textbf{$\mu/\rho$ a $60\text{ keV}$ ($\text{cm}^2/\text{g}$)} & \textbf{$\mu/\rho$ a $100\text{ keV}$ ($\text{cm}^2/\text{g}$)} & \textbf{$\mu/\rho$ a $150\text{ keV}$ ($\text{cm}^2/\text{g}$)} & \textbf{$E_x$ ($\text{keV}$)} & \textbf{$E_b$ ($\text{keV}$)} \\
+\hline
+Agua     & $1,00$ & $0,3756$ & $0,2059$ & $0,1707$ & $0,1505$ & $30$  & $0,5$ \\
+Madera   & $0,60$ & $0,3100$ & $0,1880$ & $0,1550$ & $0,1370$ & $28$  & $0,5$ \\
+Hueso    & $1,85$ & $1,3310$ & $0,3148$ & $0,1855$ & $0,1480$ & $45$  & $4,0$ \\
+Concreto & $2,30$ & $0,9601$ & $0,2660$ & $0,1738$ & $0,1436$ & $70$  & $4,0$ \\
+Hierro   & $7,87$ & $8,1760$ & $1,2050$ & $0,3717$ & $0,1964$ & $150$ & $7,1$ \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textit{Nota:} Los coeficientes de la madera son aproximaciones basadas en celulosa. Los valores de concreto y hueso dependen de la composición de referencia; por ello, los resultados no representan necesariamente cualquier muestra real de esos materiales.
+
+\subsection{Coeficientes lineales y capa hemirreductora calculados}
+Los coeficientes lineales de atenuación ($\mu$) y la capa hemirreductora (HVL) calculados a partir de los datos del Cuadro~\ref{tab:parametros_material} se presentan en el Cuadro~\ref{tab:resultados_simulados}.
+
+\begin{table}[h]
+\centering
+\caption{Coeficiente lineal de atenuación $\mu$ ($\text{cm}^{-1}$) y capa hemirreductora (HVL) a $30$ y $150\text{ keV}$.}
+\label{tab:resultados_simulados}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\hline
+\textbf{Material} & \textbf{$\mu$ a $30\text{ keV}$} & \textbf{$\mu$ a $60\text{ keV}$} & \textbf{$\mu$ a $100\text{ keV}$} & \textbf{$\mu$ a $150\text{ keV}$} & \textbf{HVL a $30\text{ keV}$ ($\text{cm}$)} & \textbf{HVL a $150\text{ keV}$ ($\text{cm}$)} \\
+\hline
+Agua     & $0,376$ & $0,206$ & $0,171$ & $0,151$ & $1,85$  & $4,61$ \\
+Madera   & $0,186$ & $0,113$ & $0,093$ & $0,082$ & $3,73$  & $8,43$ \\
+Hueso    & $2,462$ & $0,582$ & $0,343$ & $0,274$ & $0,28$  & $2,53$ \\
+Concreto & $2,208$ & $0,612$ & $0,400$ & $0,330$ & $0,31$  & $2,10$ \\
+Hierro   & $64,35$ & $9,48$  & $2,93$  & $1,55$  & $0,011$ & $0,45$ \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+
+\newpage
+\section{Resultados y Análisis}
+
+En esta sección se presentan los resultados obtenidos de la simulación. Primero se analizan los coeficientes lineales de atenuación y la capa hemirreductora (HVL) calculados a partir de la ley de Beer-Lambert. Luego se analiza la transmitancia en función del espesor para los cinco materiales. Posteriormente se verifica el modelo Monte Carlo comparando la transmitancia simulada con la teórica a 60 keV. Después, se presentan los histogramas de profundidad de interacción y energía de los electrones a 100 keV. Finalmente, se estudia la convergencia del error del Monte Carlo al aumentar $N$.
+
+% ----------------------------------------------------------------
+\subsection{Coeficientes lineales y capa hemirreductora}
+% ----------------------------------------------------------------
+
+A partir de los coeficientes másicos $\mu/\rho$ tomados de las tablas del NIST y de las densidades de referencia (Cuadro~\ref{tab:parametros_material}), se calculó el coeficiente lineal de atenuación $\mu = \rho (\mu/\rho)$ y la capa hemirreductora $\text{HVL} = \ln 2/\mu$ para cada material y energía. Los valores se resumen en el Cuadro~\ref{tab:resultados_simulados} (con la HVL a las energías extremas de 30 y 150 keV).
+
+Los resultados del Cuadro~\ref{tab:resultados_simulados} muestran que el hierro posee los valores de $\mu$ más altos en todas las energías, lo que se traduce en una capa hemirreductora extremadamente delgada a 30 keV (apenas 0,011 cm o 110 $\mu$m). En contraste, la madera, debido a su baja densidad (0,60 g/cm$^3$), requiere espesores mucho mayores (3,73 cm a 30 keV) para reducir la intensidad a la mitad. Es importante notar que, aunque el agua y la madera tienen coeficientes másicos $\mu/\rho$ relativamente parecidos, la diferencia en sus densidades hace que el agua atenúe más por unidad de longitud.
+
+% ----------------------------------------------------------------
+\subsection{Transmitancia en 1 cm de material}
+% ----------------------------------------------------------------
+
+El Cuadro~\ref{tab:transmitancia_1cm} presenta la transmitancia $T = I/I_0$ (en porcentaje) para un espesor fijo de 1 cm, calculada con la ley de Beer-Lambert para las cuatro energías de estudio.
+
+\begin{table}[htbp]
+\centering
+\caption{Transmitancia en 1 cm de material (\%).}
+\label{tab:transmitancia_1cm}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Material} & \textbf{30 keV} & \textbf{60 keV} & \textbf{100 keV} & \textbf{150 keV} \\
+\hline
+Agua     & 68,69 & 81,39 & 84,31 & 86,03 \\
+Madera   & 83,03 & 89,33 & 91,12 & 92,11 \\
+Hueso    & 8,52  & 55,86 & 70,95 & 76,05 \\
+Concreto & 10,99 & 54,24 & 67,05 & 71,87 \\
+Hierro   & 0,00  & 0,01  & 5,36  & 21,32 \\
+\hline
+\end{tabular}
+\end{table}
+
+Se observa que a 30 keV el hierro prácticamente no transmite radiación (0,00 \%), mientras que a 150 keV transmite el 21,32 \%. Esto evidencia la fuerte dependencia energética de la atenuación: a mayores energías, los fotones son más penetrantes. La madera es el material más transparente a los rayos X en todas las energías, superando el 80 \% de transmitancia incluso a 30 keV.
+
+% ----------------------------------------------------------------
+\subsection{Análisis de la atenuación (Figuras 2 a 4)}
+% ----------------------------------------------------------------
+
+La Figura~\ref{fig:transmitancia} muestra la transmitancia $T(x) = e^{-\mu x}$ en función del espesor para los cinco materiales, con un panel independiente para cada uno y una curva por cada energía (30, 60, 100 y 150 keV).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figura_01.png}
+    \caption{Transmitancia en función del espesor (Beer-Lambert). Cada panel corresponde a un material y las cuatro curvas a las energías de 30, 60, 100 y 150 keV.}
+    \label{fig:transmitancia}
+\end{figure}
+
+En todos los paneles de la Figura~\ref{fig:transmitancia} se confirma el decaimiento exponencial de la intensidad con el espesor. El agua y la madera (paneles superiores) presentan una caída lenta: a 30 keV, el agua necesita unos $6{,}1$ cm para reducir la intensidad a menos del 10 \% ($\ln 10/\mu$ con $\mu = 0{,}376$ cm$^{-1}$), mientras que la madera requiere cerca de $12{,}4$ cm ($\mu = 0{,}186$ cm$^{-1}$). Por el contrario, el hierro (panel inferior derecho) muestra una caída abrupta: a 30 keV, la transmitancia se vuelve prácticamente nula en menos de 0,5 cm. En todos los casos, la curva correspondiente a 150 keV (roja) se mantiene por encima de las demás, lo que confirma que los fotones de mayor energía son más penetrantes.
+
+La Figura~\ref{fig:mu_energia} presenta el coeficiente lineal de atenuación $\mu$ en función de la energía para los cinco materiales, en escala logarítmica.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figura_02.png}
+    \caption{Coeficiente lineal de atenuación $\mu$ en función de la energía para los cinco materiales (escala logarítmica). Las líneas unen los cuatro puntos solo como guía visual; no hay interpolación.}
+    \label{fig:mu_energia}
+\end{figure}
+
+En la Figura~\ref{fig:mu_energia} se observa que $\mu$ disminuye monótonamente al aumentar la energía en todos los materiales. El hierro (línea morada) domina la atenuación en todo el rango, cayendo desde $\approx 64$ cm$^{-1}$ a 30 keV hasta $\approx 1,55$ cm$^{-1}$ a 150 keV (una reducción de unas 42 veces). El agua, en cambio, solo reduce su $\mu$ en un factor de $\approx 2,5$ en el mismo intervalo. Esta diferencia es coherente con el dominio del efecto fotoeléctrico en materiales de número atómico alto (como el hierro) a bajas energías, mientras que en materiales ligeros (como el agua) predomina la dispersión Compton, que varía más suavemente con la energía.
+
+De forma complementaria, la Figura~\ref{fig:hvl} muestra la capa hemirreductora (HVL) en función de la energía. Dado que \(HVL = \ln 2 / \mu\), esta gráfica es el reflejo inverso de la Figura~\ref{fig:mu_energia}. 
+
+En ella se hace evidente que el hierro requiere espesores extremadamente delgados para reducir la intensidad a la mitad a bajas energías (del orden de \(0,01\) cm a 30 keV), pero este espesor aumenta drásticamente a medida que la energía sube (hasta \(0,45\) cm a 150 keV). Por el contrario, el agua y la madera necesitan varios centímetros (entre 1,85 cm y 8,43 cm) para lograr la misma reducción de intensidad. Esta representación resulta muy útil en aplicaciones prácticas de blindaje, donde se busca responder directamente: ¿qué grosor de material necesito para atenuar el haz a la mitad?
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\linewidth]{figura_03.png}
+    \caption{Capa hemirreductora (HVL) en función de la energía para los cinco materiales.}
+    \label{fig:hvl}
+\end{figure}
+
+El orden de atenuación observado es: hierro $>$ hueso $\approx$ concreto $>$ agua $>$ madera. El hueso atenúa más que el concreto solo a 30 keV (2,46 frente a 2,21 cm$^{-1}$); a partir de 60 keV, el concreto atenúa ligeramente más (0,612 frente a 0,582 cm$^{-1}$). La madera es el material que menos atenúa, principalmente debido a su baja densidad (0,60 g/cm$^3$), a pesar de que su coeficiente másico es comparable al del agua.
+
+% ----------------------------------------------------------------
+\subsection{Verificación del Monte Carlo a 60 keV}
+% ----------------------------------------------------------------
+
+Para verificar el modelo Monte Carlo, se simularon $N = 100\,000$ fotones a 60 keV para cada material, utilizando espesores representativos $L$ (10 cm para agua, 20 cm para madera, 3 cm para hueso, 5 cm para concreto y 0,5 cm para hierro). La transmitancia simulada se calculó como la fracción de fotones que atraviesan el bloque sin interactuar, y se comparó con la transmitancia teórica $e^{-\mu L}$. La incertidumbre estadística se estimó como $\sigma = \sqrt{T(1-T)/N}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Transmitancia teórica y simulada a 60 keV ($N = 100\,000$).}
+\label{tab:validacion_mc}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Material} & \textbf{$L$ (cm)} & \textbf{$T$ teórica} & \textbf{$T$ Monte Carlo} & \textbf{$(T_{MC} - T)/\sigma$} \\
+\hline
+Agua     & 10  & 0,1276 & 0,1272 & $-0,32$ \\
+Madera   & 20  & 0,1048 & 0,1053 & $+0,59$ \\
+Hueso    & 3   & 0,1743 & 0,1727 & $-1,32$ \\
+Concreto & 5   & 0,0469 & 0,0462 & $-1,17$ \\
+Hierro   & 0,5 & 0,0087 & 0,0085 & $-0,80$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Como se muestra en el Cuadro~\ref{tab:validacion_mc}, en todos los casos la diferencia entre la transmitancia simulada y la teórica es menor que $1,5\sigma$. Esto indica que el muestreo reproduce correctamente la ley exponencial de Beer-Lambert con los coeficientes empleados. Es importante recalcar que esta comparación verifica la implementación del generador aleatorio y la lógica del código, pero no constituye una validación independiente de los coeficientes de atenuación, ya que el Monte Carlo utiliza los mismos valores de $\mu$ que el cálculo analítico.
+
+Para reforzar visualmente esta comparación, la Figura~\ref{fig:validacion_mc} presenta un gráfico de barras donde se contrasta la transmitancia teórica (barras azules) con la simulada por Monte Carlo (barras naranjas) para cada uno de los cinco materiales. 
+
+Se observa que las alturas de las barras son prácticamente idénticas en todos los casos, lo que confirma la buena concordancia entre ambos métodos. Los valores numéricos sobre las barras indican la diferencia en unidades de \(\sigma\), y todas las desviaciones se mantienen por debajo de \(1,5\sigma\) (siendo la mayor la del hueso con \(-1,32\sigma\)). La coincidencia visual y numérica verifica la correcta implementación del muestreo aleatorio y la reproducibilidad del modelo Monte Carlo con los parámetros establecidos.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figura_04.png} 
+    \caption{Comparación de la transmitancia teórica (Beer-Lambert) y la simulada (Monte Carlo) a 60 keV para los cinco materiales. Los valores sobre las barras indican la diferencia en unidades de \(\sigma\).}
+    \label{fig:validacion_mc}
+\end{figure}
+
+% ----------------------------------------------------------------
+\subsection{Electrones generados a 60 keV}
+% ----------------------------------------------------------------
+
+El modelo Monte Carlo también permitió estimar la energía transferida a los electrones secundarios y su alcance aproximado. La energía media transferida depende de la probabilidad de interacción fotoeléctrica $p_{PE} = 1/(1+(E/E_x)^3)$: cuanto mayor es $p_{PE}$, más electrones reciben casi toda la energía del fotón. A 60 keV, el hierro tiene una $p_{PE} \approx 94\,\%$, por lo que la mayoría de los electrones son fotoeléctricos y su energía media es alta ($\approx 50$ keV). En el agua, en cambio, $p_{PE} \approx 11\,\%$, por lo que predominan los electrones Compton, con una energía media menor ($\approx 12$ keV).
+
+El alcance medio de los electrones, estimado con la fórmula de Katz-Penfold, resultó ser del orden de micrómetros a decenas de micrómetros. Por ejemplo, en el agua el alcance medio es de $\approx 6,7$ $\mu$m, mientras que en el hierro es de $\approx 5,3$ $\mu$m, a pesar de que los electrones en el hierro son más energéticos, debido a la mayor densidad de este material (7,87 g/cm$^3$).
+
+La Figura~\ref{fig:alcance_electrones} presenta el alcance medio de los electrones secundarios generados a 60 keV para los cinco materiales. A primera vista, resulta contraintuitivo que el concreto presente el mayor alcance medio (\(\approx 0,013\) mm) en comparación con el hierro (\(\approx 0,005\) mm), a pesar de que el hierro genera electrones con una energía media mucho mayor (\(\approx 50\) keV frente a \(\approx 37\) keV del concreto).
+
+Este comportamiento se explica por la competencia entre la energía del electrón y la densidad del material. La fórmula de Katz-Penfold indica que el alcance es proporcional a una potencia de la energía, pero inversamente proporcional a la densidad. El hierro tiene una densidad de \(7,87\) g/cm\(^3\), casi \(3,4\) veces mayor que la del concreto (\(2,30\) g/cm\(^3\)). Este factor de densidad frena a los electrones de forma mucho más eficaz en el hierro, reduciendo su alcance a menos de la mitad (\(\approx 40\,\%\)) a pesar de que su energía es mayor. 
+
+Por otro lado, el agua y la madera presentan alcances pequeños (\(\approx 0,007\) mm y \(\approx 0,009\) mm respectivamente) porque, aunque sus densidades son bajas, los electrones que generan (principalmente por efecto Compton) tienen energías bajas. El hueso, con una densidad intermedia (\(1,85\) g/cm\(^3\)), presenta un alcance de \(\approx 0,008\) mm. En todos los casos, los alcances son del orden de micrómetros a decenas de micrómetros, lo cual es consistente con la física de partículas cargadas en medios condensados.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.65\textwidth]{figura_05.png} 
+    \caption{Alcance medio de los electrones secundarios generados a 60 keV para los cinco materiales, estimado con la fórmula de Katz-Penfold.}
+    \label{fig:alcance_electrones}
+\end{figure}
+
+% ================================================================
+\newpage
+% ----------------------------------------------------------------
+\subsection{Histogramas a 100 keV (Figura~\ref{fig:montecarlo})}
+% ----------------------------------------------------------------
+
+Finalmente, la Figura~\ref{fig:montecarlo} presenta los histogramas de profundidad de interacción (fila superior) y de energía cinética de los electrones (fila inferior) para dos casos representativos a 100 keV: agua con un bloque de 30 cm (columna izquierda) y hierro con un bloque de 3 cm (columna derecha).
+
+\begin{figure}[htbp]
+    \centering
+     \includegraphics[width=\textwidth]{figura_06.png}
+    \caption{Histogramas del Monte Carlo a 100 keV para agua ($L = 30$ cm) y hierro ($L = 3$ cm): profundidad de interacción (fila superior) y energía cinética de los electrones (fila inferior).}
+    \label{fig:montecarlo}
+\end{figure}
+
+En los histogramas de profundidad (fila superior de la Figura~\ref{fig:montecarlo}) se aprecia el decaimiento exponencial característico de la distribución $x = -\ln(u)/\mu$. En el agua, los fotones penetran profundamente, con una escala característica $1/\mu \approx 5,9$ cm, y algunos llegan hasta los 30 cm. En el hierro, la interacción ocurre mucho más cerca de la superficie, con una escala característica $1/\mu \approx 0,34$ cm, y la mayoría de los fotones interactúan en los primeros 0,5 cm.
+
+Los histogramas de energía de los electrones (fila inferior) revelan diferencias físicas importantes entre ambos materiales. En el agua (izquierda), solo el 2,6\,\% de las interacciones son fotoeléctricas ($p_{PE} = 0,026$); por lo tanto, el espectro es un continuo de tipo Compton que termina en torno a 28 keV (la energía máxima transferida a 100 keV), con una media de 17,8 keV. El pequeño pico cercano a 99,5 keV corresponde a los pocos electrones fotoeléctricos ($E - E_b \approx 100 - 0,5$ keV). En el hierro (derecha), en cambio, la probabilidad fotoeléctrica es $p_{PE} \approx 0,77$, por lo que domina un pico muy pronunciado cerca de 92,9 keV ($E - E_b \approx 100 - 7,1$ keV); el continuo Compton restante es mucho menos probable. Estos resultados son cualitativos, pero reproducen las tendencias esperadas: el efecto fotoeléctrico domina en materiales de alto $Z$ y el Compton en materiales de bajo $Z$.
+
+
+% ----------------------------------------------------------------
+\subsection{Convergencia del error del Monte Carlo (Figura~\ref{fig:convergencia})}\label{sec:convergencia}
+% ----------------------------------------------------------------
+
+Para estudiar cómo mejora la simulación al aumentar el número de fotones, se repitió el cálculo de la transmitancia del agua ($L=10$ cm, 60 keV, $T=0,12758$) para valores de $N$ entre $10^2$ y $10^6$, con 20 repeticiones independientes por cada $N$ (semilla distinta de la de la validación, $123$). El Cuadro~\ref{tab:convergencia} y la Figura~\ref{fig:convergencia} muestran el error absoluto medio $\langle|T_{MC}-T|\rangle$, su desviación estándar entre repeticiones y la desviación estándar binomial esperada $\sigma=\sqrt{T(1-T)/N}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Convergencia del error Monte Carlo (agua, 10 cm, 60 keV, $T = 0,12758$).}
+\label{tab:convergencia}
+\begin{tabular}{rccc}
+\hline
+\textbf{$N$} & \textbf{Error medio $|\Delta T|$} & \textbf{Desv. est. del error} & \textbf{$\sigma$ binomial esperada} \\
+\hline
+$100$       & $0,02302$ & $0,01762$ & $0,03336$ \\
+$300$       & $0,01317$ & $0,01114$ & $0,01926$ \\
+$1\,000$    & $0,00656$ & $0,00534$ & $0,01055$ \\
+$3\,000$    & $0,00447$ & $0,00326$ & $0,00609$ \\
+$10\,000$   & $0,00273$ & $0,00188$ & $0,00334$ \\
+$30\,000$   & $0,00163$ & $0,00080$ & $0,00193$ \\
+$100\,000$  & $0,00100$ & $0,00083$ & $0,00106$ \\
+$300\,000$  & $0,00058$ & $0,00039$ & $0,00061$ \\
+$1\,000\,000$ & $0,00027$ & $0,00027$ & $0,00033$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figura_07.png}
+    \caption{Convergencia del error del Monte Carlo en función del número de fotones $N$ (escala log--log): error medio $|T_{MC}-T|$ con su desviación estándar entre repeticiones, comparado con la $\sigma$ binomial esperada ($\propto 1/\sqrt{N}$). Agua, 10 cm, 60 keV.}
+    \label{fig:convergencia}
+\end{figure}
+
+El error medio pasa de $2,3\times10^{-2}$ con $N=10^2$ a $2,7\times10^{-4}$ con $N=10^6$, es decir, se reduce en un factor $\approx 85$ al aumentar $N$ en $10^4$ veces; para una ley $1/\sqrt{N}$ se esperaría un factor $100$. En la Figura~\ref{fig:convergencia} el error medio es paralelo a la curva $\sigma\propto1/\sqrt{N}$ y queda por debajo de ella, como corresponde: para una distribución normal, $\langle|\Delta T|\rangle\approx\sqrt{2/\pi}\,\sigma\approx0,80\,\sigma$, y para $N=10^6$ se espera $0,80\times3,3\times10^{-4}\approx2,7\times10^{-4}$, que coincide con el valor simulado. Esta convergencia confirma que la simulación está dominada por la fluctuación estadística y que esta disminuye como $1/\sqrt{N}$; igual que la verificación a 60 keV, no valida la física del modelo, ya que usa el mismo $\mu$ que el cálculo analítico.
+
+
+% JUSTIFICACIÓN MATEMÁTICA DE LOS RESULTADOS
+% ================================================================
+\section{Justificación Matemática de los Resultados}
+
+Los resultados presentados en las secciones anteriores no son meras observaciones empíricas del código, sino que se apoyan en un desarrollo matemático. A continuación se justifica la consistencia matemática de los resultados de atenuación, de la verificación Monte Carlo y del modelo de electrones, indicando en cada caso hasta dónde llega la justificación.
+
+% ----------------------------------------------------------------
+\subsection{Consistencia matemática de la ley de Beer-Lambert}
+% ----------------------------------------------------------------
+
+La ley de Beer-Lambert se implementó resolviendo la ecuación diferencial \(dI/dx = -\mu I\). La solución analítica es \(I(x) = I_0 e^{-\mu x}\). En el código, el cálculo se realizó mediante la función \texttt{intensidad}:
+
+\begin{verbatim}
+def intensidad(I0, mu_, x):
+    return I0 * np.exp(-mu_ * x)
+\end{verbatim}
+
+Para verificar que esta implementación es matemáticamente correcta, se realizaron tres pruebas analíticas en el código:
+
+\begin{enumerate}
+    \item \textbf{Condición inicial (\(x=0\)):} \(I(0) = I_0 e^0 = I_0\). En el código: \texttt{np.isclose(intensidad(1.0, 0.5, 0.0), 1.0)} \(\rightarrow\) \texttt{True}.
+    \item \textbf{Monotonía (\(\mu > 0\)):} Si \(\mu > 0\) y \(x_2 > x_1\), entonces \(e^{-\mu x_2} < e^{-\mu x_1}\), por lo que \(I(x_2) < I(x_1)\). En el código se verificó que \(I(2) < I(1)\) para \(\mu=0,5\).
+    \item \textbf{Capa hemirreductora (HVL):} Por definición, \(I(x_{1/2}) = I_0/2\). Despejando: \(e^{-\mu x_{1/2}} = 1/2 \implies -\mu x_{1/2} = -\ln 2 \implies x_{1/2} = \ln 2/\mu\). En el código se verificó que \(I(\ln 2/0,693147) \approx 0,5\).
+\end{enumerate}
+
+Además, el código calcula la HVL mediante \texttt{np.log(2)/mu\_}, lo que es consistente con la deducción analítica. Los valores del Cuadro~\ref{tab:resultados_simulados} (por ejemplo, HVL del hierro a 30 keV: \(\ln 2 / 64,35 = 0,0108\) cm) coinciden con la fórmula.
+
+% ----------------------------------------------------------------
+\subsection{Justificación del método de la transformada inversa en el Monte Carlo}
+% ----------------------------------------------------------------
+
+En el código, la profundidad de interacción se muestrea con la expresión \(x = -\ln(u)/\mu\), donde \(u\) es un número aleatorio uniforme en \([0,1)\). Esta expresión no es arbitraria; proviene del \textbf{método de la transformada inversa}.
+
+Matemáticamente, la probabilidad de que un fotón interactúe en un intervalo \(dx\) está dada por la distribución exponencial, cuya función de densidad de probabilidad (PDF) es \(f(x) = \mu e^{-\mu x}\) para \(x \geq 0\). La función de distribución acumulada (CDF) es:
+\begin{equation}
+    F(x) = \int_0^x \mu e^{-\mu t} dt = 1 - e^{-\mu x}.
+\end{equation}
+Para generar valores \(x\) que sigan esta distribución, se iguala la CDF a un número aleatorio uniforme \(u\):
+\begin{equation}
+    u = 1 - e^{-\mu x} \implies e^{-\mu x} = 1 - u.
+\end{equation}
+Tomando logaritmo natural y despejando \(x\):
+\begin{equation}
+    x = -\frac{1}{\mu} \ln(1-u).
+\end{equation}
+Como \(u\) es uniforme en \([0,1)\), la variable \(1-u\) también es uniforme. Por lo tanto, la expresión se simplifica a \(x = -\ln(u)/\mu\), que es exactamente la utilizada en el código (\texttt{prof = -np.log(u) / mu\_}).
+
+Esta justificación demuestra que el muestreo de la profundidad de interacción es matemáticamente exacto y no una aproximación.
+
+% ----------------------------------------------------------------
+\subsection{Consistencia de la verificación estadística (binomial)}
+% ----------------------------------------------------------------
+
+La transmitancia simulada se calculó como \(T_{MC} = 1 - N_{int}/N = N_{trans}/N\). Para un número \(N\) de fotones independientes, el número de fotones transmitidos sigue una distribución binomial \(X \sim \text{Bin}(N, T)\), donde \(T = e^{-\mu L}\) es la probabilidad de atravesar el bloque sin interactuar. La varianza de \(X\) es \(\text{Var}(X) = N T (1-T)\).
+
+Como \(T_{MC} = X/N\), al aplicar propiedades de la varianza:
+\begin{equation}
+    \text{Var}(T_{MC}) = \frac{\text{Var}(X)}{N^2} = \frac{N T (1-T)}{N^2} = \frac{T(1-T)}{N}.
+\end{equation}
+Por lo tanto, la desviación estándar es \(\sigma = \sqrt{T(1-T)/N}\), que es la fórmula utilizada en el código para estimar la incertidumbre.
+
+Los valores de \((T_{MC} - T)/\sigma\) calculados en el Cuadro~\ref{tab:validacion_mc} (agua: \(-0,32\); madera: \(+0,59\); hueso: \(-1,32\); concreto: \(-1,17\); hierro: \(-0,80\)) se obtuvieron directamente de esta fórmula. Como todos los valores son menores que \(1,5\) en magnitud, la simulación es estadísticamente consistente con la ley de Beer-Lambert. Si se repitiera la simulación con diferentes semillas, el \(68,3\%\) de las desviaciones caería dentro de \(\pm 1\sigma\) y el \(95,4\%\) dentro de \(\pm 2\sigma\), según las propiedades de la distribución normal (límite de la binomial para \(N\) grande, por el teorema central del límite).
+
+% ----------------------------------------------------------------
+\subsection{Justificación matemática de la probabilidad fotoeléctrica}
+% ----------------------------------------------------------------
+
+La probabilidad fotoeléctrica implementada en el código es \(p_{PE} = 1/(1+(E/E_x)^3)\). Aunque es una fórmula heurística, tiene una motivación basada en la dependencia de las secciones eficaces con la energía.
+
+La sección eficaz fotoeléctrica escala aproximadamente como \(\sigma_{PE} \propto Z^4/E^3\) por átomo, mientras que la sección eficaz Compton por electrón es aproximadamente independiente de \(Z\) (por átomo crece como \(Z\)) y varía suavemente con \(E\) (para \(E \ll m_e c^2\)). La probabilidad relativa de que ocurra efecto fotoeléctrico frente a Compton es:
+\begin{equation}
+    p_{PE} = \frac{\sigma_{PE}}{\sigma_{PE} + \sigma_{C}} = \frac{1}{1 + \sigma_{C}/\sigma_{PE}}.
+\end{equation}
+Si definimos una energía característica \(E_x\) que absorbe la dependencia con \(Z\) y las constantes de proporcionalidad, y aproximamos \(\sigma_{C}/\sigma_{PE} \approx (E/E_x)^3\), se obtiene \(p_{PE} = 1/(1+(E/E_x)^3)\). Esta forma funcional garantiza que:
+\begin{itemize}
+    \item A bajas energías (\(E \ll E_x\)): \(p_{PE} \to 1\) (domina el efecto fotoeléctrico).
+    \item A altas energías (\(E \gg E_x\)): \(p_{PE} \to 0\) (domina el efecto Compton).
+\end{itemize}
+Los valores de \(E_x\) (Cuadro~\ref{tab:parametros_material}) se eligieron de forma heurística para reproducir esta tendencia física, no se ajustaron a secciones eficaces tabuladas: \(E_x\) aumenta con \(Z\) (agua: 30 keV; hierro: 150 keV), lo cual es consistente con el hecho de que el efecto fotoeléctrico domina hasta energías más altas en materiales pesados.
+
+% ----------------------------------------------------------------
+\subsection{Consistencia de la cinemática Compton}
+% ----------------------------------------------------------------
+
+En el código, la energía del fotón dispersado se calcula con:
+\begin{equation}
+    E' = \frac{E}{1 + \alpha(1-\cos\theta)}, \quad \alpha = \frac{E}{m_e c^2}.
+\end{equation}
+Esta expresión proviene de la conservación de la energía y el momento en la dispersión Compton relativista. La energía cinética del electrón es \(T_e = E - E'\). Como \(\cos\theta \in [-1,1]\), se cumple \(E/(1+2\alpha) \le E' \le E\), de modo que \(0 \le T_e \le 2\alpha E/(1+2\alpha) < E\): la energía del electrón es siempre no negativa y menor que \(E\), lo cual es matemáticamente consistente.
+
+Para el caso de \(E = 100\) keV (Figura~\ref{fig:montecarlo}), el ángulo de dispersión \(\theta\) se sortea con \(\cos\theta\) uniforme en \([-1,1]\). La energía máxima transferida ocurre para \(\theta = \pi\) (\(\cos\theta = -1\)):
+\begin{equation}
+    E'_{max} = \frac{100}{1 + (100/511)(1-(-1))} = \frac{100}{1 + 0,391} \approx 71,9 \text{ keV}.
+\end{equation}
+Por lo tanto, \(T_{e,max} = 100 - 71,9 = 28,1\) keV, que coincide con el límite observado en el histograma de energía para el agua (Figura~\ref{fig:montecarlo}, panel inferior izquierdo). Esta coincidencia es una comprobación de consistencia de la implementación (el límite sale de la misma fórmula que usa el código), no una validación independiente de la física.
+
+% ----------------------------------------------------------------
+\subsection{Consistencia de la fórmula de Katz-Penfold}
+% ----------------------------------------------------------------
+
+El alcance másico de los electrones se estimó con \(R_{\mathrm{m}} = 0,412\, T^{1,265 - 0,0954\ln T}\), con \(T\) en MeV y \(R_{\mathrm{m}}\) en \(\text{g/cm}^2\). Esta expresión es una parametrización empírica ajustada a datos experimentales de alcance; no se deduce directamente de la ecuación de Bethe-Bloch.
+El alcance lineal se obtiene mediante \(R_{\mathrm{lin}}=R_{\mathrm{m}}/\rho\), en centímetros. La fórmula se utiliza en el intervalo aproximado de \(10\text{ keV}\) a \(2,5\text{ MeV}\); para energías inferiores a \(10\text{ keV}\), su aplicación constituye una extrapolación y debe interpretarse con cautela.
+
+Los resultados del alcance medio (Figura~\ref{fig:alcance_electrones}) son consistentes con esta dependencia: el hierro, a pesar de tener electrones más energéticos, presenta un alcance menor que el concreto debido a su mayor densidad (\(7,87\) frente a \(2,30\) g/cm\(^3\)).
+
+% ----------------------------------------------------------------
+\subsection{Síntesis}
+% ----------------------------------------------------------------
+
+En resumen, los resultados presentados en este informe se apoyan en el siguiente desarrollo matemático:
+\begin{itemize}
+    \item La ley de Beer-Lambert se resolvió analíticamente y se verificó con tres pruebas (condición inicial, monotonía y HVL).
+    \item El muestreo Monte Carlo se justificó mediante el método de la transformada inversa, que garantiza que la distribución de profundidades es exactamente exponencial.
+    \item La verificación estadística se basó en la distribución binomial, con una incertidumbre \(\sigma = \sqrt{T(1-T)/N}\) que se cumple en todos los materiales.
+    \item La cinemática Compton se implementó con la fórmula relativista correcta, y el límite máximo de energía transferida (\(28,1\) keV a \(100\) keV) coincide con el observado en los histogramas.
+    \item El alcance electrónico se estimó mediante una relación empírica de Katz-Penfold; sus resultados deben interpretarse con cautela, especialmente cuando la energía está por debajo del intervalo de aplicación indicado.
+\end{itemize}
+Las aproximaciones declaradas (muestreo isótropo de la dirección de dispersión Compton, \(p_{PE}\) heurística, ausencia de transporte detallado de electrones) son las principales fuentes de error sistemático del modelo de electrones; no afectan la transmitancia primaria, que depende solo de \(\mu\) y es reproducible.
+%____________________________________________________________
+\section{Análisis de Incertidumbre}
+\subsection{Análisis de incertidumbres}
+
+\begin{enumerate}
+    \item \textbf{Incertidumbre estadística del Monte Carlo.} \\
+    La transmitancia simulada se comparó con la teórica mediante la desviación estándar de una distribución binomial:
+    \begin{equation}
+        \sigma = \sqrt{\frac{T(1 - T)}{N}}
+    \end{equation}
+    con $N = 100\,000$ y $T$ la transmitancia teórica. A $60\text{ keV}$, las diferencias $(T_{\text{MC}} - T) / \sigma$ fueron: agua $-0,32$; madera $+0,59$; hueso $-1,32$; concreto $-1,17$; hierro $-0,80$. Todas son menores en magnitud que $1,5\sigma$, por lo que la simulación es estadísticamente compatible con la ley de Beer-Lambert. Esto no constituye una validación física independiente, sino una verificación del muestreo. Además, el error medio disminuye como $1/\sqrt{N}$ al aumentar el número de fotones (Sec.~\ref{sec:convergencia}).
+
+    \item \textbf{Incertidumbre en los coeficientes de atenuación ($\mu/\rho$).} \\
+    En este trabajo no se asignó una incertidumbre numérica a los coeficientes de atenuación tomados de XCOM. Por tanto, no es posible cuantificar aquí su contribución al resultado. Además, en materiales como la madera, el concreto y el hueso, la composición y la densidad de referencia pueden diferir de las de una muestra real; esta variabilidad debe interpretarse como una limitación del modelo.
+
+    \item \textbf{Incertidumbre por la densidad del hueso.} \\
+    El hueso cortical ICRU-44 tiene una densidad tabulada de $1,92\text{ g/cm}^3$, pero en este trabajo se usó $1,85\text{ g/cm}^3$, lo que reduce $\mu$ en un $3,6\%$. Por tanto, los valores de $\mu$ del hueso tienen una incertidumbre sistemática de al menos $\pm 3,6\%$ asociada únicamente a la elección de densidad.
+
+    \item \textbf{Incertidumbre en la madera, el concreto y el hueso (composiciones de referencia).} \\
+    La madera no se trata como material tabulado directamente en XCOM y se utilizaron valores de referencia basados en celulosa; el hueso y el concreto también pueden variar según su composición específica. En estos casos existe una incertidumbre de modelo que no se cuantificó numéricamente, por lo que los valores deben interpretarse como aproximaciones y no como caracterización exacta de muestras reales.
+
+    \item \textbf{Incertidumbre en el modelo de electrones.} \\
+    La probabilidad fotoeléctrica $p_{\text{PE}} = 1/\left(1 + (E/E_x)^3\right)$ y los valores de $E_x$ (Cuadro~\ref{tab:parametros_material}) son estimaciones heurísticas y no secciones eficaces parciales de XCOM. Asimismo, la distribución angular Compton se sorteó de forma isótropa (en lugar de usar la distribución de Klein-Nishina), lo que sobrestima la retrodispersión y la energía media transferida. Por tanto, las energías medias y los alcances de la sección 7.5 y la Figura~\ref{fig:alcance_electrones} poseen una incertidumbre de modelo no cuantificada numéricamente y deben interpretarse solo de forma cualitativa.
+
+    \item \textbf{Incertidumbre en la fórmula de Katz y Penfold.} \\
+    La expresión empírica $R = 0,412\, T^{1,265 - 0,0954\ln T}$ es válida entre $10\text{ keV}$ y $2,5\text{ MeV}$. Para electrones con energías menores a $10\text{ keV}$ (la mayoría en agua y madera) se aplica una extrapolación, por lo que el alcance medio reportado puede subestimar o sobrestimar el valor real según el caso. Además, se promedia $R$ sobre todos los electrones individuales en lugar de evaluarlo en la energía media.
+\end{enumerate}
+
+\textbf{Síntesis.} La comparación de transmitancias a $60\text{ keV}$ es cuantitativa y robusta (diferencias $< 1,5\sigma$). Los coeficientes lineales $\mu$ heredan las limitaciones de los coeficientes másicos de referencia y de las densidades elegidas (en particular, la densidad adoptada para el hueso). Los resultados de electrones (energía media y alcance) son cualitativos debido a las aproximaciones del modelo. No se realizó una propagación formal de incertidumbres (Monte Carlo de parámetros), lo cual se propone como trabajo futuro.
+\section{Discusión}
+Los resultados son físicamente razonables. La transmitancia decrece exponencialmente con el espesor y aumenta con la energía, porque $\mu/\rho$ disminuye al pasar del régimen fotoeléctrico (que escala aproximadamente como $E^{-3}$) al Compton. El hierro atenúa más por su número atómico alto; el agua atenúa más que la madera por unidad de longitud solo por su mayor densidad, ya que sus $\mu/\rho$ son similares. La concordancia Monte Carlo--Beer-Lambert (diferencias $<1{,}5\sigma$) y el decaimiento del error como $1/\sqrt{N}$ muestran que el muestreo está bien implementado; sin embargo, al usar el mismo $\mu$ en ambos métodos, esto no valida de forma independiente los coeficientes tabulados. Los resultados de electrones (energías y alcances) dependen de hipótesis heurísticas y se interpretan solo de forma cualitativa: coinciden en que los alcances son del orden de micrómetros a decenas de micrómetros y que la energía se deposita localmente. El modelo exponencial describe solo el haz primario, por lo que en un experimento real la radiación dispersada que llega al detector haría que la transmitancia medida fuera mayor.
+
+% ================================================================
+\section{Conclusiones}
+\begin{itemize}
+    \item Se implementó una simulación en Python que calcula la atenuación de rayos X en cinco materiales con la ley de Beer-Lambert y comprueba el muestreo con un Monte Carlo de $100\,000$ fotones, con diferencias menores que $1,5\sigma$ en los cinco materiales a $60\text{ keV}$.
+    \item El error del Monte Carlo disminuye como $1/\sqrt{N}$ al aumentar el número de fotones (de $2,3\times10^{-2}$ con $10^2$ fotones a $2,7\times10^{-4}$ con $10^6$), de acuerdo con la estadística de conteo.
+    \item La atenuación aumenta con el espesor y disminuye al aumentar la energía de los fotones. El hierro atenúa más que los demás materiales en todo el rango de $30$ a $150\text{ keV}$; el hueso supera al concreto solo a $30\text{ keV}$; y la madera es el material que menos atenúa.
+    \item La densidad influye, pero no decide por sí sola: la madera y el agua tienen $\mu/\rho$ parecidos y difieren en $\mu$ por la densidad, mientras que el hierro debe su atenuación a su número atómico alto, que favorece el efecto fotoeléctrico.
+    \item El modelo simplificado de electrones indica que la energía transferida crece con la fracción de interacciones fotoeléctricas y que los electrones recorren distancias del orden de micrómetros, de modo que la energía se deposita de forma local.
+    \item Como trabajo futuro se propone usar las secciones eficaces parciales de XCOM para fijar la probabilidad de cada interacción, sortear la dispersión Compton con la distribución de Klein-Nishina, emplear los rangos CSDA de la base ESTAR para los electrones, incluir la radiación dispersada y la fluorescencia, y trabajar con espectros polienergéticos.
+\end{itemize}
+\newpage
+\begin{thebibliography}{9}
+
+\bibitem{ref1} 
+M. J. Berger, J. H. Hubbell, S. M. Seltzer, J. Chang, J. S. Coursey, R. Sukumar, D. S. Zucker y K. Olsen. \textit{XCOM: Photon Cross Sections Database (Versión 1.5)}. National Institute of Standards and Technology (NIST), 2010. Disponible en: \url{https://physics.nist.gov/PhysRefData/Xcom/html/xcom1.html}
+
+\bibitem{ref2} 
+J. H. Hubbell y S. M. Seltzer. \textit{Tables of X-Ray Mass Attenuation Coefficients and Mass Energy-Absorption Coefficients (NISTIR 5632)}. National Institute of Standards and Technology (NIST), 1995. Disponible en: \url{https://physics.nist.gov/PhysRefData/XrayMassCoef/cover.html}
+
+\bibitem{ref3} 
+National Institute of Standards and Technology (NIST). \textit{Note on NIST X-ray Attenuation Databases}. Disponible en: \url{https://physics.nist.gov/PhysRefData/XrayMassCoef/note.html}
+
+\bibitem{ref4} 
+L. Katz y A. S. Penfold. \textit{Range-energy relations for electrons and the determination of beta-ray end-point energies by absorption}. Reviews of Modern Physics, vol. 24, no. 1, pp. 28-44, 1952. DOI: 10.1103/RevModPhys.24.28
+
+\bibitem{ref5} 
+NumPy Developers. \textit{NumPy Documentation}. Disponible en: \url{https://numpy.org/doc/}
+
+\bibitem{ref6} 
+Matplotlib Development Team. \textit{Matplotlib Documentation}. Disponible en: \url{https://matplotlib.org/stable/index.html}
+
+\end{thebibliography}
+
+\end{document}

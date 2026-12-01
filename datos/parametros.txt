@@ -1,0 +1,16 @@
+# Parámetros de la simulación: clave seguida de uno o más valores
+energias_keV            30 60 100 150
+espesores_ref_cm        1 5
+energia_validacion_keV  60
+n_fotones               100000
+semilla                 42
+# Figura 6 (histogramas): materiales, espesores (cm) y energía del fotón
+hist_materiales         Agua Hierro
+hist_espesores_cm       30 3
+hist_energia_keV        100
+# Estudio de convergencia (Figura 7)
+conv_material           Agua
+conv_espesor_cm         10
+conv_N                  100 300 1000 3000 10000 30000 100000 300000 1000000
+conv_repeticiones       20
+semilla_conv            123

@@ -1,0 +1,6 @@
+Material  Espesor (cm)  Transmitancia teórica  Transmitancia Monte Carlo  N transmitidos  σ_N = √N  σ_T = √N/N_fotones  σ binomial  Desviación (σ)  Alcance medio (mm)  Energía media electrón (keV)
+    Agua          10.0                0.12758                    0.12724           12724 112.80071             0.00113     0.00106        -0.32368             0.00670                      12.04293
+  Madera          20.0                0.10477                    0.10534           10534 102.63528             0.00103     0.00097         0.58988             0.00948                      11.03880
+   Hueso           3.0                0.17427                    0.17269           17269 131.41157             0.00131     0.00120        -1.31849             0.00809                      20.91282
+Concreto           5.0                0.04693                    0.04615            4615  67.93379             0.00068     0.00067        -1.17312             0.01315                      36.82359
+  Hierro           0.5                0.00872                    0.00849             849  29.13760             0.00029     0.00029        -0.79579             0.00525                      50.12248
